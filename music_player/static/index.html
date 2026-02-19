@@ -4,31 +4,252 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Offline Music Player</title>
-    <link rel="stylesheet" href="style.css">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#bb86fc',
+                        secondary: '#03dac6',
+                        background: '#121212',
+                        surface: '#1e1e1e',
+                        error: '#cf6679',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for webkit */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #121212;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        .slider-thumb::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            background: #bb86fc;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+
+        .slide-up-enter {
+            transform: translateY(100%);
+        }
+        .slide-up-enter-active {
+            transform: translateY(0);
+            transition: transform 0.3s ease-out;
+        }
+        .slide-down-leave {
+            transform: translateY(0);
+        }
+        .slide-down-leave-active {
+            transform: translateY(100%);
+            transition: transform 0.3s ease-in;
+        }
+    </style>
 </head>
-<body>
-    <div class="container">
-        <h1>Music Player</h1>
+<body class="bg-background text-gray-200 font-sans h-screen overflow-hidden flex flex-col">
 
-        <div class="search-section">
-            <input type="text" id="searchInput" placeholder="Search for music...">
-            <button id="searchBtn">Search</button>
+    <!-- MAIN CONTENT AREA -->
+    <div id="mainContent" class="flex-1 overflow-y-auto pb-24">
+
+        <!-- HOME VIEW -->
+        <div id="homeView" class="p-4 space-y-6">
+            <h1 class="text-2xl font-bold text-center mb-4">Music Player</h1>
+
+            <!-- Search Bar -->
+            <div class="flex gap-2">
+                <input type="text" id="homeSearchInput" placeholder="Search YouTube..."
+                    class="flex-1 bg-surface text-white p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                <button id="homeSearchBtn" class="bg-primary text-black p-3 rounded-lg font-bold hover:bg-opacity-80">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- History / Stats (Mock) -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-surface p-4 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-opacity-80 transition">
+                    <span class="text-primary font-bold text-xl">History</span>
+                    <span class="text-xs text-gray-400">Recently Played</span>
+                </div>
+                <div class="bg-surface p-4 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-opacity-80 transition">
+                    <span class="text-secondary font-bold text-xl">Stats</span>
+                    <span class="text-xs text-gray-400">Your Taste</span>
+                </div>
+            </div>
+
+            <!-- Quick Picks -->
+            <div>
+                <h2 class="text-lg font-bold mb-2">Quick Picks</h2>
+                <div class="grid grid-cols-2 gap-4" id="quickPicks">
+                    <!-- Populated by JS -->
+                    <div class="bg-surface p-3 rounded-lg cursor-pointer" onclick="performSearch('lofi hip hop')">
+                        <div class="h-24 bg-gray-700 rounded-md mb-2 flex items-center justify-center">🎵</div>
+                        <div class="font-bold text-sm truncate">Lofi Hip Hop</div>
+                    </div>
+                    <div class="bg-surface p-3 rounded-lg cursor-pointer" onclick="performSearch('jazz vibes')">
+                        <div class="h-24 bg-gray-700 rounded-md mb-2 flex items-center justify-center">🎷</div>
+                        <div class="font-bold text-sm truncate">Jazz Vibes</div>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <div id="loading" class="hidden">Loading...</div>
+        <!-- LIBRARY VIEW -->
+        <div id="libraryView" class="hidden h-full flex flex-col">
+            <div class="p-4 bg-background sticky top-0 z-10 border-b border-surface">
+                <div class="flex gap-2 mb-4">
+                    <input type="text" id="libSearchInput" placeholder="Filter library..."
+                        class="flex-1 bg-surface text-white p-2 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary">
+                </div>
+                <!-- Tabs -->
+                <div class="flex justify-around text-sm font-bold text-gray-400">
+                    <button id="tabLibrary" class="pb-2 border-b-2 border-primary text-primary" onclick="switchLibraryTab('library')">Library</button>
+                    <button id="tabFavorites" class="pb-2 border-b-2 border-transparent hover:text-white" onclick="switchLibraryTab('favorites')">Favorites</button>
+                    <button id="tabDownloads" class="pb-2 border-b-2 border-transparent hover:text-white" onclick="switchLibraryTab('downloads')">Downloads</button>
+                </div>
+            </div>
 
-        <div id="results" class="results-list"></div>
-
-        <div class="library-section">
-            <h2>My Library (Offline)</h2>
-            <div id="library" class="library-list"></div>
+            <div id="loading" class="hidden p-4 text-center text-primary">Loading...</div>
+            <div id="trackList" class="flex-1 overflow-y-auto p-4 space-y-3">
+                <!-- Tracks go here -->
+            </div>
         </div>
 
-        <div class="player-controls">
-            <div id="nowPlaying">Select a track</div>
-            <audio id="audioPlayer" controls></audio>
+        <!-- SETTINGS VIEW -->
+        <div id="settingsView" class="hidden p-4 space-y-4">
+            <h2 class="text-xl font-bold">Settings</h2>
+            <div class="bg-surface p-4 rounded-lg">
+                <h3 class="font-bold mb-2">Storage</h3>
+                <button onclick="clearDatabase()" class="bg-error text-black px-4 py-2 rounded font-bold w-full">Clear All Data</button>
+            </div>
+            <div class="bg-surface p-4 rounded-lg">
+                <h3 class="font-bold mb-2">About</h3>
+                <p class="text-sm text-gray-400">Offline Music Player v1.0</p>
+            </div>
         </div>
     </div>
+
+    <!-- MINI PLAYER (Always visible at bottom unless full player is open) -->
+    <div id="miniPlayer" class="fixed bottom-[60px] left-0 w-full bg-surface border-t border-gray-800 p-2 flex items-center gap-3 cursor-pointer z-40 transition-transform duration-300" onclick="openPlayer()">
+        <img id="miniCover" src="https://via.placeholder.com/50" class="w-12 h-12 rounded object-cover bg-gray-700">
+        <div class="flex-1 overflow-hidden">
+            <div id="miniTitle" class="font-bold text-sm truncate">Select a track</div>
+            <div id="miniArtist" class="text-xs text-gray-400 truncate">...</div>
+        </div>
+        <button id="miniPlayBtn" class="p-2 text-white" onclick="event.stopPropagation(); togglePlay()">
+            <svg id="miniPlayIcon" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <!-- Progress Bar (Thin line at top) -->
+        <div class="absolute top-0 left-0 w-full h-1 bg-gray-700">
+            <div id="miniProgressBar" class="h-full bg-primary w-0"></div>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION -->
+    <div class="fixed bottom-0 left-0 w-full h-[60px] bg-background border-t border-surface flex justify-around items-center z-50">
+        <button onclick="showHome()" class="flex flex-col items-center text-gray-400 hover:text-primary active:text-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+            <span class="text-xs">Home</span>
+        </button>
+        <button onclick="showLibrary()" class="flex flex-col items-center text-gray-400 hover:text-primary active:text-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" /></svg>
+            <span class="text-xs">Library</span>
+        </button>
+        <button onclick="showSettings()" class="flex flex-col items-center text-gray-400 hover:text-primary active:text-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            <span class="text-xs">Settings</span>
+        </button>
+    </div>
+
+    <!-- FULL PLAYER (Overlay) -->
+    <div id="fullPlayer" class="fixed inset-0 bg-black z-50 flex flex-col transform translate-y-full transition-transform duration-300">
+        <!-- Header -->
+        <div class="flex justify-between items-center p-4">
+            <button onclick="closePlayer()" class="text-white p-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+            </button>
+            <span class="text-sm font-bold tracking-widest uppercase">Now Playing</span>
+            <button class="text-white p-2" onclick="toggleFavoriteCurrent()">
+                <svg id="fpFavIcon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+            </button>
+        </div>
+
+        <!-- Cover Art -->
+        <div class="flex-1 flex items-center justify-center p-8 relative">
+            <img id="fpCover" src="https://via.placeholder.com/300" class="w-full aspect-square object-cover rounded-xl shadow-2xl">
+            <!-- Hidden Video Element -->
+            <video id="videoPlayer" class="hidden w-full aspect-video rounded-xl bg-black" playsinline></video>
+        </div>
+
+        <!-- Track Info -->
+        <div class="px-8 mb-4">
+            <h2 id="fpTitle" class="text-2xl font-bold truncate">Track Title</h2>
+            <p id="fpArtist" class="text-gray-400 truncate">Artist Name</p>
+        </div>
+
+        <!-- Progress -->
+        <div class="px-8 mb-4">
+            <input type="range" id="progressBar" value="0" min="0" max="100" class="w-full h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer slider-thumb">
+            <div class="flex justify-between text-xs text-gray-400 mt-2">
+                <span id="currentTime">0:00</span>
+                <span id="totalTime">0:00</span>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="px-8 pb-12 flex justify-between items-center">
+            <button class="p-2 text-gray-400 hover:text-white" onclick="changeRepeatMode()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+            </button>
+            <button class="p-2 text-white" onclick="playPrev()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+            <button id="fpPlayBtn" class="bg-primary text-black rounded-full p-4 hover:scale-105 transition" onclick="togglePlay()">
+                <svg id="fpPlayIcon" xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button class="p-2 text-white" onclick="playNext()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+            </button>
+            <button class="p-2 text-gray-400 hover:text-white" onclick="showTrackOptions()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" /></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- AUDIO ELEMENT (Hidden, Global) -->
+    <audio id="audioElement" class="hidden"></audio>
+
+    <!-- DIALOG (Modal) -->
+    <div id="choiceDialog" class="hidden fixed inset-0 bg-black bg-opacity-80 z-[60] flex items-center justify-center p-4">
+        <div class="bg-surface p-6 rounded-xl max-w-sm w-full">
+            <h3 class="text-xl font-bold mb-4">Playback Options</h3>
+            <p class="text-gray-400 mb-6">This track has a video available. How would you like to play it?</p>
+            <div class="flex flex-col gap-3">
+                <button onclick="playAsVideo()" class="bg-secondary text-black p-3 rounded font-bold">Watch Video</button>
+                <button onclick="playAsAudio()" class="bg-primary text-black p-3 rounded font-bold">Listen (Audio Only)</button>
+                <button onclick="closeDialog()" class="text-gray-400 p-2">Cancel</button>
+            </div>
+        </div>
+    </div>
+
     <script src="script.js"></script>
 </body>
 </html>
